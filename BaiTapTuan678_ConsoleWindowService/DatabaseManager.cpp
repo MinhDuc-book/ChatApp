@@ -67,6 +67,26 @@ bool DatabaseManager::InsertMessage(CString message, CString sender, CString rec
     return success;
 }
 
+string DatabaseManager::GetSentTime(CString sender, CString receiver) {
+    CT2A sder(sender);
+    CT2A rver(receiver);
+
+    string sent_time = "";
+    string sql = "SELECT sent_time FROM messages "
+        "WHERE (sender = ? AND receiver = ?) "
+        "ORDER BY id DESC LIMIT 1;";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) return "failed to get time";
+    sqlite3_bind_text(stmt, 1, sder, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 2, rver, -1, SQLITE_TRANSIENT);
+    if (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char* timeDB = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+        sent_time = string(timeDB);
+    }
+    sqlite3_finalize(stmt);
+    return sent_time;
+}
+
 vector<message> DatabaseManager::LoadMessage(CString sender, CString receiver) {
     vector<message> rs;
     CT2A sder(sender);

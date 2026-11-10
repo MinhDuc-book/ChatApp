@@ -153,7 +153,6 @@ VOID WINAPI SvcMain(DWORD dwArgc, LPTSTR* lpszArgv)
     // Report initial status to the SCM
     ReportSvcStatus(SERVICE_START_PENDING, NO_ERROR, 3000);
 
-    // Perform service-specific initialization and work.
     SvcInit(dwArgc, lpszArgv);
 }
 
@@ -258,8 +257,7 @@ DWORD WINAPI ServiceWorkerThread(LPVOID pParam)
         if (client == INVALID_SOCKET) continue;
 
         InterlockedIncrement(&gActiveClients);
-        HANDLE hClient = CreateThread(NULL, 0, ClientThread,
-            (LPVOID)(UINT_PTR)client, 0, NULL);
+        HANDLE hClient = CreateThread(NULL, 0, ClientThread, (LPVOID)(UINT_PTR)client, 0, NULL);
         if (hClient == NULL)
         {
             InterlockedDecrement(&gActiveClients);

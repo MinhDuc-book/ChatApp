@@ -45,7 +45,8 @@ private:
 	static UINT TCPServerThread(LPVOID pParam);
 	void StartServer();
 	void StopServer();
-	bool SendViaTCP(const char* targetIP, const CString& payload, CString &response);
+	bool SendViaTCP(const CString& payload, CString &response);
+	bool SendViaTCPAsync(const CString& payload);
 	void HandleIncoming(const CString& message);
 	std::vector<CString> ParseStringReceived(CString mess);
 	int CountContinousLineOther(int componentId);

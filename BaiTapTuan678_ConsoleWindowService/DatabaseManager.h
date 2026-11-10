@@ -36,6 +36,7 @@ public:
 	int CheckLogin(CString username, CString password);
 	bool CheckExist(CString username);
 	bool InsertMessage(CString message, CString sender, CString receiver);
+	string GetSentTime(CString sender, CString receiver);
 	vector<message> LoadMessage(CString sender, CString receiver);
 	vector<string> AddListFriend(CString curr_user);
 	CString GetUserFromID(int id);

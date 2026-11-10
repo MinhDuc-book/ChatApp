@@ -143,21 +143,22 @@ std::string ActionHandler::HandleSendMessage(const std::vector<std::string>& fie
     std::string receiver = fields[2];
     std::string content = fields[3];
 
-    bool ok = g_db.InsertMessage(CString(fields[3].c_str()), CString(fields[1].c_str()), CString(fields[2].c_str()));
+    bool ok = g_db.InsertMessage(CString(content.c_str()), CString(sender.c_str()), CString(receiver.c_str()));
     if (!ok) return "FAIL|CANNOT_SAVE_MESSAGE";
 
-    SYSTEMTIME st;
-    GetLocalTime(&st);
-    char timeBuf[64];
-    sprintf_s(timeBuf, "%04d-%02d-%02d %02d:%02d:%02d", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
-    std::string sent_time = timeBuf;
-
-    std::string isSend = "";
+    std::string sent_time = g_db.GetSentTime(CString(sender.c_str()), CString(receiver.c_str()));
+    
+    //SYSTEMTIME st;
+    //GetLocalTime(&st);
+    //char timeBuf[64];
+    //sprintf_s(timeBuf, "%04d-%02d-%02d %02d:%02d:%02d", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+    //
+    //std::string sent_time = timeBuf;
     std::string forwardMsg = "NEW_MSG|" + sender + "|" + content + "|" + sent_time;
     
     ClientManager::SendTo(receiver, forwardMsg);
 
-    return "OK|" + sent_time;
+    return "OK_SEND|" + sender + "|" + receiver + "|" + content + "|" + sent_time;
 }
 
 std::string ActionHandler::HandleLoadMessages(const std::vector<std::string>& fields) {

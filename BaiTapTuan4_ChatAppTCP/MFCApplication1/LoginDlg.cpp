@@ -66,11 +66,6 @@ void CLoginDlg::OnBnClickedButtonSignin()
 
 void CLoginDlg::OnBnClickedButtonLogin()
 {
-	/*TODO:
-	* Nhấn login thì connect() tới IP:port của server
-	* Gửi thông class ActionLogin (gửi thông báo muốn đăng nhập)
-	* Gửi bằng send()
-	*/
 	CString username, password;
 	GetDlgItemText(IDC_EDIT_USERNAME, username);
 	GetDlgItemText(IDC_EDIT_PASSWORD, password);

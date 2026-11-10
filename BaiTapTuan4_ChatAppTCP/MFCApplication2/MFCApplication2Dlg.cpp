@@ -116,7 +116,7 @@ BOOL CMFCApplication2Dlg::OnInitDialog()
 	SetIcon(m_hIcon, FALSE);		// Set small icon
 
 	// add to list friend
-	m_db.OpenDatabase(_T("D:\\AAMduwccc\\project\\C++\\usr.sql"));
+	m_db.OpenDatabase(_T("D:\\AAMduwccc\\project\\C++\\usr - Copy.sql"));
 	m_db.CreateTables();
 	CListBox* listFriend = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
 	listFriend->ResetContent();

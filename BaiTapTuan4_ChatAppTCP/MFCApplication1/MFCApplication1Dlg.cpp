@@ -8,7 +8,6 @@
 #include "afxdialogex.h"
 #include "Resource.h"
 #include <string>
-#include <mutex>
 #pragma comment(lib, "ws2_32.lib")
 
 #ifdef _DEBUG
@@ -93,7 +92,7 @@ BOOL CMFCApplication1Dlg::OnInitDialog()
 	}
 	m_hResponseEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
 
-	// Mở socket duy nhất kết nối tới Server Windows Service (port 9999)
+	// socket duy nhất kết nối tới window service = server (port 9999)
 	m_hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	if (m_hSocket == INVALID_SOCKET) {
 		AfxMessageBox(_T("Không thể tạo socket!"));
@@ -119,14 +118,14 @@ BOOL CMFCApplication1Dlg::OnInitDialog()
 
 	CString loginPayload;
 	loginPayload.Format(_T("6|%s"), (LPCTSTR)m_currentUser);
-	CString loginResp;
-	SendViaTCP("127.0.0.1", loginPayload, loginResp);
+	CString loginResp = _T("");
+	SendViaTCP(loginPayload, loginResp);
 
 	// Lấy danh sách bạn bè
 	CString payload;
 	payload.Format(_T("%d|%s"), 5, (LPCTSTR)m_currentUser);
 	CString response = _T("");
-	if (SendViaTCP("127.0.0.1", payload, response) && response.Left(2) == _T("OK")) {
+	if (SendViaTCP(payload, response) && response.Left(2) == _T("OK")) {
 		CListBox* listFriend = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
 		listFriend->ResetContent();
 		SetDlgItemText(IDC_STATIC_USERNAME, m_currentUser);
@@ -216,7 +215,7 @@ UINT CMFCApplication1Dlg::TCPServerThread(LPVOID p)
 
 			CString msg = CA2T(line.c_str());
 
-			if (msg.Left(8) == _T("NEW_MSG|") || msg.Left(2) == _T("7|"))
+			if (msg.Left(8) == _T("NEW_MSG|") || msg.Left(2) == _T("7|") || msg.Left(8) == _T("OK_SEND|"))
 			{
 				CString* pMsg = new CString(msg);
 				if (!::PostMessage(hwnd, WM_TCP_MSG, 0, (LPARAM)pMsg)) {
@@ -237,12 +236,9 @@ UINT CMFCApplication1Dlg::TCPServerThread(LPVOID p)
 
 
 
-bool CMFCApplication1Dlg::SendViaTCP(const char* targetIP, const CString& payload, CString& response)
+bool CMFCApplication1Dlg::SendViaTCP(const CString& payload, CString& response)
 {
 	if (m_hSocket == INVALID_SOCKET) return false;
-
-	static std::mutex s_sendMutex;
-	std::lock_guard<std::mutex> lock(s_sendMutex);
 
 	ResetEvent(m_hResponseEvent);
 
@@ -262,6 +258,13 @@ bool CMFCApplication1Dlg::SendViaTCP(const char* targetIP, const CString& payloa
 	}
 
 	return false;
+}
+
+bool CMFCApplication1Dlg::SendViaTCPAsync(const CString& payload) {
+	CString packet = payload + _T("\n");
+	CT2A asciiPayload(packet);
+	int sent = send(m_hSocket, asciiPayload, (int)strlen(asciiPayload), 0);
+	return (sent != SOCKET_ERROR);
 }
 
 // xử lí nhận thông báo
@@ -381,6 +384,21 @@ void CMFCApplication1Dlg::HandleIncoming(const CString& message)
 		}
 	}
 
+	// OK_SEND|
+	else if (msg.Left(8) == _T("OK_SEND|")) {
+		int curPos = 0;
+		msg.Tokenize(_T("|"), curPos);
+		CString sender = msg.Tokenize(_T("|"), curPos);
+		CString receiver = msg.Tokenize(_T("|"), curPos);
+		CString content = msg.Tokenize(_T("|"), curPos);
+		CString sentTime = msg.Tokenize(_T("|"), curPos);
+
+		if (curSel != LB_ERR && curSelectedBaseName == receiver)
+		{
+			AppendChatMessage(sender, content, sentTime, true);
+		}
+	}
+
 	if (!curSelectedBaseName.IsEmpty()) {
 		for (int i = 0; i < pListBox->GetCount(); ++i) {
 			CString text, baseName;
@@ -418,37 +436,13 @@ void CMFCApplication1Dlg::OnBnClickedButton1()
 	ParseFriendItem(itemText, receiverName, dummy1, dummy2); 
 
 	CString payload = _T("3|") + m_currentUser + _T("|") + receiverName + _T("|") + content;
-	CString response = _T("");
 
-	if (!SendViaTCP("127.0.0.1", payload, response)) {
+	if (!SendViaTCPAsync(payload)) {
 		AfxMessageBox(_T("Không thể kết nối tới Server!"));
 		return;
 	}
 
-	if (response.Left(2) == _T("OK"))
-	{
-		SetDlgItemText(IDC_EDIT_MESSAGE, _T(""));
-
-		// chỉ cần insert
-		// cắt nhỏ 50 tin nhắn
-		//LoadChatToUI(receiverName);
-		
-		//OK|sent_time
-		CString serverTime = _T("");
-		int curPos = 0;
-		response.Tokenize(_T("|"), curPos);
-		if (curPos != -1) {
-			serverTime = response.Tokenize(_T("|"), curPos);
-		}
-
-		//CTime now = CTime::GetCurrentTime();
-		//CString currTimeStr = now.Format(_T("%Y-%m-%d %H:%M:%S"));
-		AppendChatMessage(m_currentUser, content, serverTime, true);
-	}
-	else
-	{
-		AfxMessageBox(_T("Gửi tin nhắn thất bại:\r\n") + response);
-	}
+	SetDlgItemText(IDC_EDIT_MESSAGE, _T(""));
 
 	GetDlgItem(IDC_EDIT_MESSAGE)->SetFocus();
 }
@@ -521,7 +515,7 @@ void CMFCApplication1Dlg::LoadChatToUI(CString friendName)
 
 	CString payload = _T("4|") + m_currentUser + _T("|") + friendName;
 	CString response = _T("");
-	if (!SendViaTCP("127.0.0.1", payload, response) || response.Left(2) != _T("OK")) {
+	if (!SendViaTCP(payload, response) || response.Left(2) != _T("OK")) {
 		return;
 	}
 	
