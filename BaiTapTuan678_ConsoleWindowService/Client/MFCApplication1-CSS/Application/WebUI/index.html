@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+  <!-- ======================== AUTHENTICATION VIEW ======================== -->
+  <main id="auth-view" class="auth-screen" aria-label="Sign in or create an account">
+    <section class="auth-card">
+      <header class="brand-header">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon icon--lg"><use href="assets/icons.svg#icon-chat"></use></svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Chat</h1>
+          <p class="brand-subtitle">Sign in to continue messaging</p>
+        </div>
+      </header>
+
+      <div class="tab-group" role="tablist" aria-label="Authentication mode">
+        <button id="tab-login" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="login-form">
+          Sign In
+        </button>
+        <button id="tab-register" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="register-form">
+          Create Account
+        </button>
+      </div>
+
+      <div id="auth-alert" class="alert alert--error is-hidden" role="alert" aria-live="assertive">
+        <svg class="icon" aria-hidden="true"><use id="auth-alert-icon" href="assets/icons.svg#icon-alert"></use></svg>
+        <span id="auth-alert-text"></span>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="form-stack" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="login-username">Username</label>
+          <input id="login-username" class="text-input" type="text" autocomplete="username" placeholder="Enter your username" required />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="login-password">Password</label>
+          <input id="login-password" class="text-input" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+        </div>
+        <button id="btn-login-submit" class="btn btn--primary btn--full" type="submit">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="form-stack is-hidden" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="reg-username">Username</label>
+          <input id="reg-username" class="text-input" type="text" autocomplete="username" placeholder="Choose a username" required />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="reg-password">Password</label>
+          <input id="reg-password" class="text-input" type="password" autocomplete="new-password" placeholder="Create a password" required />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="reg-verify">Confirm Password</label>
+          <input id="reg-verify" class="text-input" type="password" autocomplete="new-password" placeholder="Re-enter your password" required />
+        </div>
+        <button id="btn-register-submit" class="btn btn--primary btn--full" type="submit">
+          Create Account
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ======================== CHAT APPLICATION SHELL ======================== -->
+  <div id="chat-view" class="app-shell is-hidden">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" aria-label="Contacts and connection status">
+      <div class="sidebar__top">
+        <div class="user-card">
+          <div class="user-card__info">
+            <div id="current-user-avatar" class="avatar" aria-hidden="true">U</div>
+            <div style="min-width:0">
+              <div id="current-user-name" class="user-card__name">—</div>
+              <div id="current-user-status" class="user-card__subtitle">Online</div>
+            </div>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-refresh-friends" class="btn btn--icon" type="button" title="Refresh contacts" aria-label="Refresh contacts">
+              <svg class="icon icon--sm"><use href="assets/icons.svg#icon-refresh"></use></svg>
+            </button>
+            <button id="btn-logout" class="btn btn--icon" type="button" title="Sign out" aria-label="Sign out">
+              <svg class="icon icon--sm"><use href="assets/icons.svg#icon-logout"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="status-row">
+          <span id="connection-pill" class="status-pill" data-status="disconnected" role="status" aria-live="polite">
+            Offline
+          </span>
+          <button id="btn-toggle-connection" class="btn btn--secondary btn--sm" type="button">
+            <svg class="icon icon--sm" aria-hidden="true"><use id="toggle-conn-icon" href="assets/icons.svg#icon-unplug"></use></svg>
+            <span id="toggle-conn-label">Disconnect</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar__search">
+        <div class="search-box">
+          <svg class="icon icon--sm search-box__icon" aria-hidden="true"><use href="assets/icons.svg#icon-search"></use></svg>
+          <label class="sr-only" for="friend-search">Search contacts</label>
+          <input id="friend-search" class="text-input search-box__input" type="search" placeholder="Search contacts..." />
+        </div>
+      </div>
+
+      <div class="section-label">Contacts (<span id="friend-count">0</span>)</div>
+      <nav id="friend-list" class="sidebar__friends" role="listbox" aria-label="Contacts"></nav>
+
+      <footer class="sidebar__footer">
+        <span id="connection-detail" class="user-card__subtitle">Ready</span>
+      </footer>
+    </aside>
+
+    <!-- Right Chat Workspace -->
+    <section class="chat-pane" aria-label="Conversation">
+      <header class="chat-header">
+        <div class="chat-peer">
+          <div id="active-peer-avatar" class="avatar avatar--accent is-hidden" aria-hidden="true">
+            <span id="active-peer-initial">?</span>
+            <span id="active-peer-dot" class="presence-dot"></span>
+          </div>
+          <div>
+            <h2 id="active-peer-name" class="chat-peer__title">Select a conversation</h2>
+            <p id="active-peer-status" class="chat-peer__subtitle">Choose a contact on the left to start chatting</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Incoming notification from another contact -->
+      <div id="notification-banner" class="notification-banner is-hidden" role="status" aria-live="polite">
+        <div id="notification-click-area" class="notification-banner__body" tabindex="0" role="button">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#icon-bell"></use></svg>
+          <span id="notification-text"></span>
+        </div>
+        <button id="btn-dismiss-noti" class="btn btn--icon" type="button" aria-label="Dismiss notification">
+          <svg class="icon icon--sm"><use href="assets/icons.svg#icon-close"></use></svg>
+        </button>
+      </div>
+
+      <!-- Error / Disconnect banner -->
+      <div id="chat-error-banner" class="error-banner is-hidden" role="alert" aria-live="assertive">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#icon-alert"></use></svg>
+          <span id="chat-error-text"></span>
+        </div>
+        <button id="btn-dismiss-error" class="btn btn--icon" type="button" aria-label="Dismiss error">
+          <svg class="icon icon--sm"><use href="assets/icons.svg#icon-close"></use></svg>
+        </button>
+      </div>
+
+      <!-- Scrollable Message History -->
+      <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-label="Message history">
+        <div id="chat-empty-state" class="empty-state">
+          <div class="empty-state__icon" aria-hidden="true">
+            <svg class="icon icon--lg"><use href="assets/icons.svg#icon-chat"></use></svg>
+          </div>
+          <h3 class="empty-state__title">No conversation selected</h3>
+          <p class="empty-state__desc">Pick a contact from the sidebar to view message history and start chatting.</p>
+        </div>
+      </div>
+
+      <!-- Message Composer -->
+      <div class="chat-composer">
+        <form id="composer-form" class="composer-form" autocomplete="off">
+          <label class="sr-only" for="message-input">Message</label>
+          <input
+            id="message-input"
+            class="text-input composer-input"
+            type="text"
+            placeholder="Select a contact to start messaging..."
+            disabled
+          />
+          <button id="btn-send" class="btn btn--primary" type="submit" disabled>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#icon-send"></use></svg>
+            <span>Send</span>
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/bridge.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Native">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Integration">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="WebUI">
+      <UniqueIdentifier>{A1B2C3D4-E5F6-4789-9012-3456789ABCDE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="WebUI\css">
+      <UniqueIdentifier>{B2C3D4E5-F6A7-4890-A123-456789ABCDEF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="WebUI\js">
+      <UniqueIdentifier>{C3D4E5F6-A7B8-4901-B234-56789ABCDEF0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="WebUI\assets">
+      <UniqueIdentifier>{D4E5F6A7-B8C9-4012-C345-6789ABCDEF01}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Application\Native\ChatApp.h"><Filter>Native</Filter></ClInclude>
+    <ClInclude Include="Application\Native\framework.h"><Filter>Native</Filter></ClInclude>
+    <ClInclude Include="Application\Native\MainDlg.h"><Filter>Native</Filter></ClInclude>
+    <ClInclude Include="Application\Native\pch.h"><Filter>Native</Filter></ClInclude>
+    <ClInclude Include="Application\Native\resource.h"><Filter>Native</Filter></ClInclude>
+    <ClInclude Include="Application\Native\targetver.h"><Filter>Native</Filter></ClInclude>
+    <ClInclude Include="Application\Native\TcpChatClient.h"><Filter>Native</Filter></ClInclude>
+    <ClInclude Include="Application\Integration\JsonUtil.h"><Filter>Integration</Filter></ClInclude>
+    <ClInclude Include="Application\Integration\WebBridge.h"><Filter>Integration</Filter></ClInclude>
+    <ClInclude Include="Application\Integration\WebViewHost.h"><Filter>Integration</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Application\Native\ChatApp.cpp"><Filter>Native</Filter></ClCompile>
+    <ClCompile Include="Application\Native\MainDlg.cpp"><Filter>Native</Filter></ClCompile>
+    <ClCompile Include="Application\Native\pch.cpp"><Filter>Native</Filter></ClCompile>
+    <ClCompile Include="Application\Native\TcpChatClient.cpp"><Filter>Native</Filter></ClCompile>
+    <ClCompile Include="Application\Integration\JsonUtil.cpp"><Filter>Integration</Filter></ClCompile>
+    <ClCompile Include="Application\Integration\WebBridge.cpp"><Filter>Integration</Filter></ClCompile>
+    <ClCompile Include="Application\Integration\WebViewHost.cpp"><Filter>Integration</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Application\Native\MFCApplication1-CSS.rc"><Filter>Resource Files</Filter></ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Application\Native\res\MFCApplication1-CSS.ico"><Filter>Resource Files</Filter></Image>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Application\Native\res\MFCApplication1-CSS.rc2"><Filter>Resource Files</Filter></None>
+    <None Include="Application\WebUI\index.html"><Filter>WebUI</Filter></None>
+    <None Include="Application\WebUI\css\tokens.css"><Filter>WebUI\css</Filter></None>
+    <None Include="Application\WebUI\css\base.css"><Filter>WebUI\css</Filter></None>
+    <None Include="Application\WebUI\css\layout.css"><Filter>WebUI\css</Filter></None>
+    <None Include="Application\WebUI\css\components.css"><Filter>WebUI\css</Filter></None>
+    <None Include="Application\WebUI\js\bridge.js"><Filter>WebUI\js</Filter></None>
+    <None Include="Application\WebUI\js\state.js"><Filter>WebUI\js</Filter></None>
+    <None Include="Application\WebUI\js\ui.js"><Filter>WebUI\js</Filter></None>
+    <None Include="Application\WebUI\js\app.js"><Filter>WebUI\js</Filter></None>
+    <None Include="Application\WebUI\assets\icons.svg"><Filter>WebUI\assets</Filter></None>
+    <None Include="packages.config" />
+  </ItemGroup>
+</Project>

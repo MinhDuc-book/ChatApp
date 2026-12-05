@@ -1,0 +1,82 @@
+/*
+ * Design System Tokens — MFCApplication1-CSS
+ * Derived from design-system/mfcapplication1-css/MASTER.md & tokens.css
+ * (Generated via UI/UX Pro Max: Minimalism & Swiss Style, Density 7/10)
+ */
+
+:root {
+  /* === Semantic Colors (from UI/UX Pro Max MASTER.md) === */
+  --color-primary: #0F172A;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #334155;
+  --color-on-secondary: #FFFFFF;
+  --color-accent: #0369A1;
+  --color-accent-hover: #075985;
+  --color-accent-soft: #E0F2FE;
+  --color-on-accent: #FFFFFF;
+
+  --color-background: #F8FAFC;
+  --color-foreground: #020617;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #020617;
+  --color-muted: #E8ECF1;
+  --color-muted-foreground: #475569;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+
+  --color-destructive: #DC2626;
+  --color-destructive-soft: #FEF2F2;
+  --color-on-destructive: #FFFFFF;
+  --color-success: #15803D;
+  --color-success-soft: #DCFCE7;
+  --color-warning: #B45309;
+  --color-warning-soft: #FEF3C7;
+  --color-ring: #0F172A;
+
+  /* === Chat Surface Tokens === */
+  --color-sidebar-bg: #FFFFFF;
+  --color-chat-bg: #F8FAFC;
+  --color-bubble-out-bg: #0369A1;
+  --color-bubble-out-fg: #FFFFFF;
+  --color-bubble-in-bg: #FFFFFF;
+  --color-bubble-in-fg: #020617;
+
+  /* === Typography (Offline-first system fallbacks matching Outfit & Work Sans) === */
+  --font-heading: "Outfit", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Work Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", monospace;
+
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-base: 0.9375rem;/* 15px */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.375rem;   /* 22px */
+
+  /* === Spacing Scale (Density 7/10) === */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* === Layout Dimensions === */
+  --sidebar-width: 292px;
+  --header-height: 60px;
+
+  /* === Border Radius === */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 9999px;
+
+  /* === Elevation Shadows === */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.05);
+
+  /* === Motion === */
+  --transition-fast: 150ms ease;
+  --transition-base: 200ms ease;
+}

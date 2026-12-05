@@ -1,0 +1,128 @@
+/*
+ * Page Layouts — Auth Shell & Desktop Chat App Shell (CSS Grid + Flexbox)
+ */
+
+/* === Authentication Screen === */
+.auth-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-lg);
+  background-color: var(--color-background);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-lg);
+}
+
+/* === Main Desktop App Shell (2-column CSS Grid) === */
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background-color: var(--color-background);
+}
+
+/* === Left Sidebar (Flex Column) === */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background-color: var(--color-sidebar-bg);
+  border-right: 1px solid var(--color-border);
+}
+
+.sidebar__top {
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.sidebar__search {
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sidebar__friends {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar__footer {
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+/* === Right Chat Workspace (Flex Column) === */
+.chat-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--color-chat-bg);
+  position: relative;
+}
+
+.chat-header {
+  height: var(--header-height);
+  flex-shrink: 0;
+  padding: 0 var(--space-lg);
+  background-color: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-padding-top: var(--space-md);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.chat-composer {
+  flex-shrink: 0;
+  padding: var(--space-md) var(--space-lg);
+  background-color: var(--color-card);
+  border-top: 1px solid var(--color-border);
+}
+
+/* === Responsive Breakpoint (narrow desktop windows) === */
+@media (max-width: 768px) {
+  :root {
+    --sidebar-width: 236px;
+  }
+
+  .chat-header,
+  .chat-messages,
+  .chat-composer {
+    padding-left: var(--space-md);
+    padding-right: var(--space-md);
+  }
+}
