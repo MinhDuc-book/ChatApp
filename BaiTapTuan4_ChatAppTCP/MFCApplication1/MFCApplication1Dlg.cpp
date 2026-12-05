@@ -1,3 +1,4 @@
+
 // MFCApplication1Dlg.cpp : implementation file
 //
 
@@ -10,32 +11,50 @@
 #include <string>
 #pragma comment(lib, "ws2_32.lib")
 
+
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #endif
 
-#define BUF_SIZE 65536
+
 
 // CAboutDlg dialog used for App About
+
 class CAboutDlg : public CDialogEx
 {
 public:
 	CAboutDlg();
+
+// Dialog Data
 #ifdef AFX_DESIGN_TIME
 	enum { IDD = IDD_ABOUTBOX };
 #endif
-protected:
-	virtual void DoDataExchange(CDataExchange* pDX);
+
+	protected:
+	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
+
+// Implementation
 protected:
 	DECLARE_MESSAGE_MAP()
 };
 
-CAboutDlg::CAboutDlg() : CDialogEx(IDD_ABOUTBOX) {}
-void CAboutDlg::DoDataExchange(CDataExchange* pDX) { CDialogEx::DoDataExchange(pDX); }
+CAboutDlg::CAboutDlg() : CDialogEx(IDD_ABOUTBOX)
+{
+}
+
+void CAboutDlg::DoDataExchange(CDataExchange* pDX)
+{
+	CDialogEx::DoDataExchange(pDX);
+}
+
 BEGIN_MESSAGE_MAP(CAboutDlg, CDialogEx)
 END_MESSAGE_MAP()
 
+
 // CMFCApplication1Dlg dialog
+
+
+
 CMFCApplication1Dlg::CMFCApplication1Dlg(CWnd* pParent /*=nullptr*/)
 	: CDialogEx(IDD_MFCAPPLICATION1_DIALOG, pParent)
 {
@@ -45,7 +64,6 @@ CMFCApplication1Dlg::CMFCApplication1Dlg(CWnd* pParent /*=nullptr*/)
 void CMFCApplication1Dlg::DoDataExchange(CDataExchange* pDX)
 {
 	CDialogEx::DoDataExchange(pDX);
-	DDX_Control(pDX, IDC_RICHEDIT21, m_richChat);
 }
 
 BEGIN_MESSAGE_MAP(CMFCApplication1Dlg, CDialogEx)
@@ -59,561 +77,124 @@ BEGIN_MESSAGE_MAP(CMFCApplication1Dlg, CDialogEx)
 	ON_EN_CHANGE(IDC_EDIT_MESSAGE_OTHER, &CMFCApplication1Dlg::OnEnChangeEditMessageOther)
 	ON_EN_CHANGE(IDC_EDIT_NOTIFICATION, &CMFCApplication1Dlg::OnEnChangeEditNotification)
 
-	ON_MESSAGE(WM_TCP_MSG, &CMFCApplication1Dlg::OnPipeMessage)
+	// use to synchro scroll edit box
+	ON_CONTROL(EN_VSCROLL, IDC_EDIT_MESSAGE_OTHER, &CMFCApplication1Dlg::OnVscrollMessageOther)
+	ON_CONTROL(EN_VSCROLL, IDC_EDIT_MESSAGE_ME, &CMFCApplication1Dlg::OnVscrollMessageMe)
+
+	// receive Win mess from other process
+	ON_MESSAGE(WM_PIPE_MSG, &CMFCApplication1Dlg::OnPipeMessage)
 	ON_WM_DESTROY()
-	ON_EN_CHANGE(IDC_RICHEDIT21, &CMFCApplication1Dlg::OnEnChangeRichedit21)
-	ON_STN_CLICKED(IDC_STATIC_NOTI, &CMFCApplication1Dlg::OnStnClickedStaticNoti)
 END_MESSAGE_MAP()
+
+
+// CMFCApplication1Dlg message handlers
 
 BOOL CMFCApplication1Dlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
 
+	// Add "About..." menu item to system menu.
+
+	// IDM_ABOUTBOX must be in the system command range.
+	ASSERT((IDM_ABOUTBOX & 0xFFF0) == IDM_ABOUTBOX);
+	ASSERT(IDM_ABOUTBOX < 0xF000);
+
 	CMenu* pSysMenu = GetSystemMenu(FALSE);
 	if (pSysMenu != nullptr)
 	{
+		BOOL bNameValid;
 		CString strAboutMenu;
-		if (strAboutMenu.LoadString(IDS_ABOUTBOX) && !strAboutMenu.IsEmpty())
+		bNameValid = strAboutMenu.LoadString(IDS_ABOUTBOX);
+		ASSERT(bNameValid);
+		if (!strAboutMenu.IsEmpty())
 		{
 			pSysMenu->AppendMenu(MF_SEPARATOR);
 			pSysMenu->AppendMenu(MF_STRING, IDM_ABOUTBOX, strAboutMenu);
 		}
 	}
 
-	SetIcon(m_hIcon, TRUE);
-	SetIcon(m_hIcon, FALSE);
+	// Set the icon for this dialog.  The framework does this automatically
+	//  when the application's main window is not a dialog
+	SetIcon(m_hIcon, TRUE);			// Set big icon
+	SetIcon(m_hIcon, FALSE);		// Set small icon
 
-	// Khởi tạo Winsock & Event đồng bộ
-	WSADATA wsaData;
-	int rs = WSAStartup(MAKEWORD(2, 2), &wsaData);
-	if (rs != 0) {
-		AfxMessageBox(_T("Cannot WSAStartUp"));
-		return FALSE;
-	}
-	m_hResponseEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
-
-	// socket duy nhất kết nối tới window service = server (port 9999)
-	m_hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-	if (m_hSocket == INVALID_SOCKET) {
-		AfxMessageBox(_T("Không thể tạo socket!"));
-		return FALSE;
+	// add to list friend
+	m_db.OpenDatabase(_T("D:\\AAMduwccc\\project\\C++\\usr - Copy.sql"));
+	m_db.CreateTables();
+	CListBox* listFriend = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
+	listFriend->ResetContent();
+	SetDlgItemText(IDC_EDIT_CURR_USER, m_currentUser);
+	vector<string> friends = m_db.AddListFriend(m_currentUser);
+	for (int i = 0; i < friends.size(); ++i) {
+		CString strFriendName(friends[i].c_str());
+		listFriend->AddString(strFriendName);
 	}
 
-	sockaddr_in addr = {};
-	addr.sin_family = AF_INET;
-	addr.sin_port = htons(9999);
-	inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
 
-	if (connect(m_hSocket, (sockaddr*)&addr, sizeof(addr)) == SOCKET_ERROR) {
-		AfxMessageBox(_T("Không thể kết nối tới Server Windows Service (Port 9999)!"));
-		closesocket(m_hSocket);
-		m_hSocket = INVALID_SOCKET;
-		return FALSE;
-	}
-
-	m_stopping = false;
-	m_pServerThread = AfxBeginThread(TCPServerThread, this, THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED);
-	m_pServerThread->m_bAutoDelete = FALSE;
-	m_pServerThread->ResumeThread();
-
-	CString loginPayload;
-	loginPayload.Format(_T("6|%s"), (LPCTSTR)m_currentUser);
-	CString loginResp = _T("");
-	SendViaTCP(loginPayload, loginResp);
-
-	// Lấy danh sách bạn bè
-	CString payload;
-	payload.Format(_T("%d|%s"), 5, (LPCTSTR)m_currentUser);
-	CString response = _T("");
-	if (SendViaTCP(payload, response) && response.Left(2) == _T("OK")) {
-		CListBox* listFriend = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
-		listFriend->ResetContent();
-		SetDlgItemText(IDC_STATIC_USERNAME, m_currentUser);
-
-		int curPos = 0;
-		response.Tokenize(_T("|"), curPos); // Bỏ qua "OK"
-		response.Tokenize(_T("|"), curPos); // Bỏ qua số lượng
-		while (curPos != -1)
-		{
-			CString token = response.Tokenize(_T("|"), curPos);
-			token.TrimRight(_T("\r\n"));
-			if (!token.IsEmpty()) {
-				listFriend->AddString(token);
-			}
-		}
-	}
-
+	// login success -> lock if dont click to friend
 	GetDlgItem(IDC_EDIT_MESSAGE)->EnableWindow(FALSE);
 	GetDlgItem(IDC_BUTTON1)->EnableWindow(FALSE);
 
-	return TRUE;
-}
+	// start Named pipe
+	StartServer();
 
-void CMFCApplication1Dlg::OnDestroy()
-{
-	m_stopping = true;
+	//////////////////////////////////////////////
+	//RegisterAutoRun();
 
-	// Đóng socket kết nối tới Server
-	if (m_hSocket != INVALID_SOCKET) {
-		closesocket(m_hSocket);
-		m_hSocket = INVALID_SOCKET;
-	}
-
-	// Đợi luồng đọc kết thúc
-	if (m_pServerThread) {
-		WaitForSingleObject(m_pServerThread->m_hThread, 1000);
-		delete m_pServerThread;
-		m_pServerThread = nullptr;
-	}
-
-	if (m_hResponseEvent) {
-		CloseHandle(m_hResponseEvent);
-		m_hResponseEvent = NULL;
-	}
-
-	WSACleanup();
-	CDialogEx::OnDestroy();
-}
-
-UINT CMFCApplication1Dlg::TCPServerThread(LPVOID p)
-{
-	CMFCApplication1Dlg* self = static_cast<CMFCApplication1Dlg*>(p);
-	HWND hwnd = self->m_hWnd;
-
-	char buf[4096];
-	// vì khi truyền bằng TCP, đôi khi sẽ có lúc bị ghép các gói tin dính nhau
-	// hoặc là bị cắt các gói tin thành nhiều phần
-	// sử dụng cái này kết hợp với \n để phân biệt đâu là 1 gói tin hoàn chỉnh
-	std::string accumulated = "";
-
-	while (!self->m_stopping && self->m_hSocket != INVALID_SOCKET)
-	{
-		fd_set readSet;
-		FD_ZERO(&readSet);
-		FD_SET(self->m_hSocket, &readSet);
-		timeval tv = { 1, 0 };
-
-		int sel = select(0, &readSet, NULL, NULL, &tv);
-		if (sel == SOCKET_ERROR) break;
-		if (sel == 0) continue; // Timeout, kiểm tra lại m_stopping
-
-		int bytes = recv(self->m_hSocket, buf, sizeof(buf) - 1, 0);
-		if (bytes <= 0) break; // Server đóng kết nối hoặc lỗi mạng
-
-		buf[bytes] = '\0';
-		accumulated += buf;
-
-		// Cắt dữ liệu theo từng dòng '\n'
-		size_t pos;
-		while ((pos = accumulated.find('\n')) != std::string::npos)
-		{
-			std::string line = accumulated.substr(0, pos);
-			accumulated.erase(0, pos + 1);
-
-			if (!line.empty() && line.back() == '\r') line.pop_back();
-			if (line.empty()) continue;
-
-			CString msg = CA2T(line.c_str());
-
-			if (msg.Left(8) == _T("NEW_MSG|") || msg.Left(2) == _T("7|") || msg.Left(8) == _T("OK_SEND|"))
-			{
-				CString* pMsg = new CString(msg);
-				if (!::PostMessage(hwnd, WM_TCP_MSG, 0, (LPARAM)pMsg)) {
-					delete pMsg;
-					pMsg = nullptr;
-				}
-			}
-			//Phản hồi của Server cho các lệnh vừa gửi đi (OK|..., FAIL|...)
-			else
-			{
-				self->m_lastResponse = msg;
-				SetEvent(self->m_hResponseEvent); // Đánh thức SendViaTCP đang đợi
-			}
-		}
-	}
-	return 0;
-}
-
-
-
-bool CMFCApplication1Dlg::SendViaTCP(const CString& payload, CString& response)
-{
-	if (m_hSocket == INVALID_SOCKET) return false;
-
-	ResetEvent(m_hResponseEvent);
-
-	CString packet = payload + _T("\n");
-	CT2A asciiPayload(packet);
-
-	int sent = send(m_hSocket, asciiPayload, (int)strlen(asciiPayload), 0);
-	if (sent == SOCKET_ERROR) return false;
-
-	// Chờ luồng đọc nền TCPServerThread nhận phản hồi
-	DWORD dwWait = WaitForSingleObject(m_hResponseEvent, 5000);
-	if (dwWait == WAIT_OBJECT_0) {
-		response = m_lastResponse;
-		response.TrimRight(_T("\r\n"));
-		//AfxMessageBox(response);
-		return true;
-	}
-
-	return false;
-}
-
-bool CMFCApplication1Dlg::SendViaTCPAsync(const CString& payload) {
-	CString packet = payload + _T("\n");
-	CT2A asciiPayload(packet);
-	int sent = send(m_hSocket, asciiPayload, (int)strlen(asciiPayload), 0);
-	return (sent != SOCKET_ERROR);
-}
-
-// xử lí nhận thông báo
-LRESULT CMFCApplication1Dlg::OnPipeMessage(WPARAM wParam, LPARAM lParam) {
-	CString* msg = reinterpret_cast<CString*>(lParam);
-	HandleIncoming(*msg);
-	delete msg;
-	return 1;
-}
-
-void CMFCApplication1Dlg::ParseFriendItem(const CString& itemText, CString& baseName, bool& hasNewMsg, bool& isOnline)
-{
-	baseName = itemText;
-	baseName.TrimRight(_T("\r\n"));
-
-	// Kiểm tra "-->"
-	hasNewMsg = (baseName.Left(3) == _T("-->"));
-	if (hasNewMsg) baseName = baseName.Mid(3);
-
-	// Kiểm tra "+"
-	isOnline = (!baseName.IsEmpty() && baseName.Right(1) == _T("+"));
-	if (isOnline) baseName = baseName.Left(baseName.GetLength() - 1);
-}
-
-CString CMFCApplication1Dlg::FormatFriendItem(const CString& baseName, bool hasNewMsg, bool isOnline)
-{
-	CString res = baseName;
-	if (isOnline) res = res + _T("+");
-	if (hasNewMsg) res = _T("-->") + res;
-	return res;
-}
-
-
-void CMFCApplication1Dlg::HandleIncoming(const CString& message)
-{
-	if (message.IsEmpty()) return;
-	CString msg = message;
-	msg.TrimRight(_T("\r\n"));
-
-	CListBox* pListBox = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
-	if (!pListBox) return;
-
-	int curSel = pListBox->GetCurSel();
-	CString curSelectedBaseName = _T("");
-	if (curSel != LB_ERR) {
-		CString text;
-		pListBox->GetText(curSel, text);
-		bool hasNewMsg, isOnline;
-		ParseFriendItem(text, curSelectedBaseName, hasNewMsg, isOnline);
-	}
-
-	// 7|ONLINE|user hoặc 7|OFFLINE|user
-	if (msg.Left(2) == _T("7|"))
-	{
-		int curPos = 0;
-		msg.Tokenize(_T("|"), curPos); // Bỏ qua "7"
-		CString status = msg.Tokenize(_T("|"), curPos);
-		CString targetUser = msg.Tokenize(_T("|"), curPos);
-
-		bool setOnline = (status == _T("ONLINE"));
-
-		for (int i = 0; i < pListBox->GetCount(); ++i)
-		{
-			CString itemText, baseName;
-			bool hasNewMsg, isOnline;
-			pListBox->GetText(i, itemText);
-			ParseFriendItem(itemText, baseName, hasNewMsg, isOnline);
-
-			if (baseName == targetUser)
-			{
-				CString newText = FormatFriendItem(baseName, hasNewMsg, setOnline);
-				pListBox->DeleteString(i);
-				pListBox->InsertString(i, newText);
-				break;
-			}
-		}
-	}
-
-	//NEW_MSG|sender|content|sent_time
-	else if (msg.Left(8) == _T("NEW_MSG|"))
-	{
-		int curPos = 0;
-		msg.Tokenize(_T("|"), curPos);
-		CString sender = msg.Tokenize(_T("|"), curPos);
-		CString content = msg.Tokenize(_T("|"), curPos);
-		CString sentTime = msg.Tokenize(_T("|"), curPos);
-
-		//đúng người
-		if (curSel != LB_ERR && curSelectedBaseName == sender)
-		{
-			//LoadChatToUI(sender);
-			AppendChatMessage(sender, content, sentTime, false);
-		}
-		//người khác
-		else
-		{
-			CString noti = _T("New message from: ") + sender;
-			SetDlgItemText(IDC_STATIC_NOTI, noti);
-
-			bool wasOnline = false;
-			for (int i = 0; i < pListBox->GetCount(); ++i)
-			{
-				CString itemText, baseName;
-				bool hasNewMsg, isOnline;
-				pListBox->GetText(i, itemText);
-				ParseFriendItem(itemText, baseName, hasNewMsg, isOnline);
-
-				if (baseName == sender) {
-					wasOnline = isOnline;
-					pListBox->DeleteString(i);
-					break;
-				}
-			}
-			// đẩy lên và thêm -->
-			CString topItem = FormatFriendItem(sender, true, wasOnline);
-			pListBox->InsertString(0, topItem);
-		}
-	}
-
-	// OK_SEND|
-	else if (msg.Left(8) == _T("OK_SEND|")) {
-		int curPos = 0;
-		msg.Tokenize(_T("|"), curPos);
-		CString sender = msg.Tokenize(_T("|"), curPos);
-		CString receiver = msg.Tokenize(_T("|"), curPos);
-		CString content = msg.Tokenize(_T("|"), curPos);
-		CString sentTime = msg.Tokenize(_T("|"), curPos);
-
-		if (curSel != LB_ERR && curSelectedBaseName == receiver)
-		{
-			AppendChatMessage(sender, content, sentTime, true);
-		}
-	}
-
-	if (!curSelectedBaseName.IsEmpty()) {
-		for (int i = 0; i < pListBox->GetCount(); ++i) {
-			CString text, baseName;
-			bool dummy1, dummy2;
-			pListBox->GetText(i, text);
-			ParseFriendItem(text, baseName, dummy1, dummy2);
-			if (baseName == curSelectedBaseName) {
-				pListBox->SetCurSel(i);
-				break;
-			}
-		}
-	}
-}
-
-void CMFCApplication1Dlg::OnBnClickedButton1()
-{
-	CString content;
-	GetDlgItemText(IDC_EDIT_MESSAGE, content);
-	content.Trim();
-
-	if (content.IsEmpty()) {
-		return;
-	}
-
-	CListBox* pListBox = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
-	int sel = pListBox->GetCurSel();
-	if (sel == LB_ERR) {
-		AfxMessageBox(_T("Vui lòng chọn người bạn muốn gửi tin nhắn!"));
-		return;
-	}
-
-	CString itemText, receiverName;
-	bool dummy1, dummy2;
-	pListBox->GetText(sel, itemText);
-	ParseFriendItem(itemText, receiverName, dummy1, dummy2); 
-
-	CString payload = _T("3|") + m_currentUser + _T("|") + receiverName + _T("|") + content;
-
-	if (!SendViaTCPAsync(payload)) {
-		AfxMessageBox(_T("Không thể kết nối tới Server!"));
-		return;
-	}
-
-	SetDlgItemText(IDC_EDIT_MESSAGE, _T(""));
-
-	GetDlgItem(IDC_EDIT_MESSAGE)->SetFocus();
-}
-
-void CMFCApplication1Dlg::OnLbnSelchangeListFriend()
-{
-	CListBox* pListBox = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
-	int sel = pListBox->GetCurSel();
-	if (sel == LB_ERR) return;
-
-	GetDlgItem(IDC_EDIT_MESSAGE)->EnableWindow(TRUE);
-	GetDlgItem(IDC_BUTTON1)->EnableWindow(TRUE);
-
-	CString itemText, baseName;
-	bool hasNewMsg, isOnline;
-	pListBox->GetText(sel, itemText);
-	ParseFriendItem(itemText, baseName, hasNewMsg, isOnline);
-
-	if (hasNewMsg)
-	{
-		CString cleanItem = FormatFriendItem(baseName, false, isOnline);
-		pListBox->DeleteString(sel);
-		pListBox->InsertString(sel, cleanItem);
-		pListBox->SetCurSel(sel);
-	}
-
-	SetDlgItemText(IDC_EDIT_MESSAGE, _T(""));
-
-	LoadChatToUI(baseName);
-
-	GetDlgItem(IDC_EDIT_MESSAGE)->SetFocus();
-}
-
-void CMFCApplication1Dlg::AppendChatMessage(const CString& sender, const CString& content, const CString &timeStr, bool isMe) {
-	long len = m_richChat.GetTextLength();
-	m_richChat.SetSel(len, len);
-
-	PARAFORMAT2 pf;
-	ZeroMemory(&pf, sizeof(pf));
-	pf.cbSize = sizeof(pf);
-	pf.dwMask = PFM_ALIGNMENT;
-	pf.wAlignment = isMe ? PFA_RIGHT : PFA_LEFT;
-	m_richChat.SetParaFormat(pf);
-
-	CHARFORMAT2 cf;
-	ZeroMemory(&cf, sizeof(cf));
-	cf.dwMask =CFM_COLOR | CFM_BOLD | CFM_SIZE;
-	cf.yHeight = 150;
-	cf.dwEffects = CFE_BOLD;
-	cf.crTextColor = RGB(150, 150, 150);
-	m_richChat.SetSelectionCharFormat(cf);
-
-	CString timeDisplay = _T("[") + timeStr + _T("]\r\n");
-	m_richChat.ReplaceSel(timeDisplay);
-	
-	cf.yHeight = 180;
-	cf.dwEffects = 0;
-	cf.crTextColor = RGB(0, 0, 0);
-	m_richChat.SetSelectionCharFormat(cf);
-
-	CString body = content + _T("\r\n\r\n");
-	m_richChat.ReplaceSel(body);
-
-	m_richChat.SendMessage(WM_VSCROLL, SB_BOTTOM, 0);
-}
-
-void CMFCApplication1Dlg::LoadChatToUI(CString friendName)
-{
-	if (friendName.IsEmpty()) return;
-
-	CString payload = _T("4|") + m_currentUser + _T("|") + friendName;
-	CString response = _T("");
-	if (!SendViaTCP(payload, response) || response.Left(2) != _T("OK")) {
-		return;
-	}
-	
-	m_richChat.SetWindowText(_T(""));
-	int curPos = 0;
-	response.Tokenize(_T("|"), curPos); // OK
-	CString strCount = response.Tokenize(_T("|"), curPos);
-
-	while (curPos != -1)
-	{
-		CString sender = response.Tokenize(_T("|"), curPos);
-		if (curPos == -1) break;
-		CString msgContent = response.Tokenize(_T("|"), curPos);
-		if (curPos == -1) break;
-		CString sentTime = response.Tokenize(_T("|"), curPos); 
-		bool isMe = (sender == m_currentUser);
-		
-		AppendChatMessage(sender, msgContent, sentTime, isMe);
-	}
-}
-
-BOOL CMFCApplication1Dlg::PreTranslateMessage(MSG* pMsg)
-{
-	if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN)
-	{
-		if (GetFocus() == GetDlgItem(IDC_EDIT_MESSAGE))
-		{
-			OnBnClickedButton1();
-			return TRUE;
-		}
-		return TRUE;
-	}
-	return CDialogEx::PreTranslateMessage(pMsg);
-}
-
-void CMFCApplication1Dlg::OnVscrollMessageOther()
-{
-	//if (m_syncScrolling) return;
-	//m_syncScrolling = true;
-	//CEdit* pOther = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_OTHER);
-	//CEdit* pMe = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_ME);
-	//pMe->LineScroll(pOther->GetFirstVisibleLine() - pMe->GetFirstVisibleLine());
-	//m_syncScrolling = false;
-}
-
-void CMFCApplication1Dlg::OnVscrollMessageMe()
-{
-	//if (m_syncScrolling) return;
-	//m_syncScrolling = true;
-	//CEdit* pMe = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_ME);
-	//CEdit* pOther = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_OTHER);
-	//pOther->LineScroll(pMe->GetFirstVisibleLine() - pOther->GetFirstVisibleLine());
-	//m_syncScrolling = false;
+	return TRUE;  // return TRUE  unless you set the focus to a control
 }
 
 void CMFCApplication1Dlg::OnSysCommand(UINT nID, LPARAM lParam)
 {
-	if ((nID & 0xFFF0) == IDM_ABOUTBOX) {
+	if ((nID & 0xFFF0) == IDM_ABOUTBOX)
+	{
 		CAboutDlg dlgAbout;
 		dlgAbout.DoModal();
 	}
-	else {
+	else
+	{
 		CDialogEx::OnSysCommand(nID, lParam);
 	}
 }
 
-void CMFCApplication1Dlg::OnEnChangeRichedit21()
-{
-	
-}
+// If you add a minimize button to your dialog, you will need the code below
+//  to draw the icon.  For MFC applications using the document/view model,
+//  this is automatically done for you by the framework.
 
 void CMFCApplication1Dlg::OnPaint()
 {
-	if (IsIconic()) {
-		CPaintDC dc(this);
+	if (IsIconic())
+	{
+		CPaintDC dc(this); // device context for painting
+
 		SendMessage(WM_ICONERASEBKGND, reinterpret_cast<WPARAM>(dc.GetSafeHdc()), 0);
+
+		// Center icon in client rectangle
 		int cxIcon = GetSystemMetrics(SM_CXICON);
 		int cyIcon = GetSystemMetrics(SM_CYICON);
 		CRect rect;
 		GetClientRect(&rect);
 		int x = (rect.Width() - cxIcon + 1) / 2;
 		int y = (rect.Height() - cyIcon + 1) / 2;
+
+		// Draw the icon
 		dc.DrawIcon(x, y, m_hIcon);
 	}
-	else {
+	else
+	{
 		CDialogEx::OnPaint();
 	}
 }
 
-HCURSOR CMFCApplication1Dlg::OnQueryDragIcon() {
+// The system calls this function to obtain the cursor to display while the user drags
+//  the minimized window.
+HCURSOR CMFCApplication1Dlg::OnQueryDragIcon()
+{
 	return static_cast<HCURSOR>(m_hIcon);
 }
 
-void CMFCApplication1Dlg::OnEnChangeEditMessage() {}
-void CMFCApplication1Dlg::OnEnChangeEditMessageOther() {}
-void CMFCApplication1Dlg::OnEnChangeEditNotification() {}
 
-void CMFCApplication1Dlg::OnEnChangeRichedit22()
+void CMFCApplication1Dlg::OnEnChangeEditMessage()
 {
 	// TODO:  If this is a RICHEDIT control, the control will not
 	// send this notification unless you override the CDialogEx::OnInitDialog()
@@ -623,7 +204,552 @@ void CMFCApplication1Dlg::OnEnChangeRichedit22()
 	// TODO:  Add your control notification handler code here
 }
 
-void CMFCApplication1Dlg::OnStnClickedStaticNoti()
+/*
+* Count number of all message in other message box
+* Find from last to start if see null (len <= 0)
+* ====> Each len > 0: increase countLineContinous
+* ====> When see len <= 0: stop and return
+*/
+int CMFCApplication1Dlg::CountContinousLineOther(int componentID) {
+	int countLineContinous = 0;
+	CEdit* pEdit = (CEdit*)GetDlgItem(componentID);
+	int totalLine = pEdit->GetLineCount();
+	for (int i = totalLine-1; i >= 0; --i) {
+		int charIndex = pEdit->LineIndex(i);
+		int lineLen = pEdit->LineLength(charIndex);
+		if (lineLen > 0) {
+			countLineContinous++;
+		}
+		else {
+			if (countLineContinous > 0) {
+				break;
+			}
+		}
+	}
+	return countLineContinous;
+}
+
+vector<CString> CMFCApplication1Dlg::ParseStringReceived(CString mess) {
+	CString tmp;
+	vector<CString> rs;
+	for (int i = 0; i < mess.GetLength(); ++i) {
+		if ( mess.GetAt(i) == _T(':')) {
+			rs.push_back(tmp);
+			tmp = "";
+		}
+		else {
+			tmp = tmp + mess.GetAt(i);
+		}
+		
+	}
+	return rs;
+}
+
+void CMFCApplication1Dlg::StartServer()
 {
-	// TODO: Add your control notification handler code here
+	WSADATA wsaData;
+	int result = WSAStartup(MAKEWORD(2, 2), &wsaData);
+	if (result != 0) {
+		AfxMessageBox(_T("Cannot WSAStartUp"));
+		return;
+	}
+	m_receiveSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+	if (m_receiveSocket == INVALID_SOCKET) {
+		AfxMessageBox(_T("Cannot init socket"));
+		WSACleanup();
+		return;
+	}
+
+	// allow to reuse socket when turn on very much in short time
+	int option = 1;
+	setsockopt(m_receiveSocket, SOL_SOCKET, SO_REUSEADDR, (const char*)&option, sizeof(option));
+
+	sockaddr_in addr = {};
+	addr.sin_family = AF_INET;
+	addr.sin_addr.s_addr = htonl(INADDR_ANY);
+	addr.sin_port = htons(m_receivePort);
+
+	if (bind(m_receiveSocket, (sockaddr*)&addr, sizeof(addr)) == SOCKET_ERROR) {
+		AfxMessageBox(_T("Bind failed"));
+		closesocket(m_receiveSocket);
+		m_receiveSocket = INVALID_SOCKET;
+		WSACleanup();
+		return;
+	}
+	if (listen(m_receiveSocket, SOMAXCONN) == SOCKET_ERROR) {
+		AfxMessageBox(_T("Listen failed"));
+		closesocket(m_receiveSocket);
+		m_receiveSocket = INVALID_SOCKET;
+		WSACleanup();
+		return;
+	}
+	m_stopping = false;
+	m_pServerThread = AfxBeginThread(TCPServerThread, // function will run in new thread
+									this, // what data send to new thread (current addr of object CMFCApplication1Dlg) ->  1st parameter of PipeServerThread
+									THREAD_PRIORITY_NORMAL, // priority
+									0,  // stack size (default size)
+									CREATE_SUSPENDED); //status of new thread (create but not run)
+	m_pServerThread->m_bAutoDelete = FALSE;
+	m_pServerThread->ResumeThread();
+}
+
+UINT CMFCApplication1Dlg::TCPServerThread(LPVOID p)
+{
+	CMFCApplication1Dlg* self = static_cast<CMFCApplication1Dlg*>(p);
+	HWND hwnd = self->m_hWnd;
+
+	while (!self->m_stopping)
+	{
+		sockaddr_in clientAddr = {};
+		int addrLen = sizeof(clientAddr);
+		SOCKET clientSocket = accept(self->m_receiveSocket, (sockaddr*)&clientAddr, &addrLen);
+
+		if (clientSocket == INVALID_SOCKET) break;
+
+		std::wstring data;
+		wchar_t buf[1024];
+		int check;
+		while (true) {
+			check = recv(clientSocket, (char*)buf, sizeof(buf) - 2, 0);
+			if (check <= 0) break;
+			buf[check / sizeof(wchar_t)] = L'\0';
+			data = data + buf;
+			if (data.size() > 32 * 1024) break;
+		}
+		// done receive => close
+		closesocket(clientSocket);
+		if (data.empty() == false) {
+			CString* msg = new CString(data.c_str());
+			BOOL rs = ::PostMessage(hwnd, WM_PIPE_MSG, 0, (LPARAM)msg);
+			if (!rs) delete msg;
+		}
+	}
+	return 0;
+}
+
+void CMFCApplication1Dlg::StopServer()
+{
+	if (!m_pServerThread) return;
+	m_stopping = true;
+
+	if (m_receiveSocket != INVALID_SOCKET) {
+		closesocket(m_receiveSocket);
+		m_receiveSocket = INVALID_SOCKET;
+	}
+
+	WaitForSingleObject(m_pServerThread->m_hThread, 2000);
+	delete m_pServerThread;
+	m_pServerThread = nullptr;
+
+	WSACleanup();
+}
+
+void CMFCApplication1Dlg::OnDestroy()
+{
+	StopServer();
+	CDialogEx::OnDestroy();
+}
+
+// lParam save the address of received data
+LRESULT CMFCApplication1Dlg::OnPipeMessage(WPARAM wParam, LPARAM lParam) {
+	CString* msg = reinterpret_cast<CString*>(lParam);
+	HandleIncoming(*msg);
+	delete msg;
+	return 1;
+}
+
+bool CMFCApplication1Dlg::RegisterAutoRun() {
+	wchar_t path[MAX_PATH];
+	/* GetModuleFileName(HMODULE hModule, LPWSTR lpFileName, DWORD size)
+	* hModule: handle to a loaded module want to request. if == null, this will become current process (.exe)
+	* path: receive the path of where the requested module locate
+	* size: size of lpFileName buffer (wchar - GetModuleFileNameW)
+	*/
+	if (GetModuleFileName(NULL, path, MAX_PATH) == 0) return false;
+
+
+	CString value;
+	value.Format(_T("\"%s\""), path);
+
+	HKEY hkey = nullptr;
+
+	/*RegOpenKeyEx(HKEY hKey, LPCWSTR lpSubkey, DWORD ulOptions, REGSAM samDesired, PHKEY phkResult)
+	* hKey: a handle to an opened registry key(returned by RegCreateKey or RegOpenKey) or predefined key
+	* lpSubkey: path of subkey of hKey
+	* ulOptions: often = 0
+	* samDesired: desired access to key
+	* ohkResult: a pointer to a variable receive the handle to opened key
+	*/
+	LSTATUS rs = RegOpenKeyEx(HKEY_CURRENT_USER, _T("Software\\Microsoft\\Windows\\CurrentVersion\\Run"), 0, KEY_SET_VALUE, &hkey);
+
+	if (rs != ERROR_SUCCESS) return false;
+	rs = RegSetValueEx(hkey, _T("MFCApplication1TCP"), 0, REG_SZ, (const BYTE*)value.GetString(), (value.GetLength()+1)*2);
+
+	RegCloseKey(hkey);
+	return rs == ERROR_SUCCESS;
+}
+
+void CMFCApplication1Dlg::HandleIncoming(const CString& message)
+{
+	if (message.IsEmpty() == true) return;
+
+	vector<CString> str = ParseStringReceived(message);
+	if (str.size() < 3) return;
+
+	CListBox* listFriend = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
+	int saveIndex = listFriend->GetCurSel();
+	int index = listFriend->FindStringExact(-1, str[0]);
+	if (index != LB_ERR) {
+		CString name;
+		listFriend->GetText(index, name);
+		if (name.Left(3) != _T("-->") && str[2] == m_currentUser) {
+			name = _T("-->") + name;
+			listFriend->DeleteString(index);
+			listFriend->InsertString(index, name);
+			if (saveIndex != LB_ERR)
+			{
+				listFriend->SetCurSel(saveIndex);
+			}
+		}
+	}
+	if (str[2] == m_currentUser) {
+		SetDlgItemText(IDC_EDIT_NOTIFICATION, str[0] + _T(": ") + str[1]);
+	}
+	// reload chat if corrected sender
+	if (index != LB_ERR && index == saveIndex)
+	{
+		CString friendName;
+		listFriend->GetText(index, friendName);
+		if (friendName.Left(3) == _T("-->")) {
+			friendName = friendName.Right(friendName.GetLength() - 3);
+			listFriend->DeleteString(index);
+			listFriend->InsertString(index, friendName);
+			listFriend->SetCurSel(index);
+		}
+		LoadChatToUI(str[0]);
+
+		// focus on last line
+		CEdit* pEditMe = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_ME);
+		int len = pEditMe->GetWindowTextLength();
+		pEditMe->SetSel(len, len, FALSE);
+		pEditMe->SendMessage(EM_SCROLLCARET, 0, 0);
+	}
+
+}
+
+bool CMFCApplication1Dlg::SendViaTCP(const char* targetIP, const CString& payload)
+{
+	SOCKET s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+	if (s == INVALID_SOCKET) return false;
+
+	sockaddr_in addr;
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons((u_short)22126);
+	//addr.sin_addr.s_addr = inet_addr(targetIP);
+	inet_pton(AF_INET, targetIP, &addr.sin_addr); // convert IP string to binary form
+
+	if (connect(s, (sockaddr*)&addr, sizeof(addr)) != SOCKET_ERROR) {
+		int bytes = (payload.GetLength() + 1) * sizeof(wchar_t);
+		send(s, reinterpret_cast<const char*>(payload.GetString()), bytes, 0);
+	}
+	else {
+		closesocket(s);
+		AfxMessageBox(_T("Cannot connect"));
+		return false;
+	}
+	closesocket(s);
+	return true;
+}
+
+void CMFCApplication1Dlg::OnBnClickedButton1()
+{
+	CString content;
+	CString oldContent;
+	CString oldContentOther;
+
+	int countLineContinous = CountContinousLineOther(IDC_EDIT_MESSAGE_OTHER);
+
+	CEdit* pEdit = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_OTHER);
+	int totalLine = pEdit->GetLineCount();
+
+	CEdit* pEditMe = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_ME);
+	int totalLineMe = pEditMe->GetLineCount();
+
+
+	GetDlgItemText(IDC_EDIT_MESSAGE_ME, oldContent);
+	GetDlgItemText(IDC_EDIT_MESSAGE, content);
+
+	GetDlgItemText(IDC_EDIT_MESSAGE_OTHER, oldContentOther);
+
+	// sender:content:receiver
+	CListBox* pListBox = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
+	int nIndex = pListBox->GetCurSel();
+	CString receiverName;
+	pListBox->GetText(nIndex, receiverName);
+	CString sendingMessage = m_currentUser + ":" + content + ":" + receiverName + ":";
+
+	/////////////////////////////////////////////////////
+	m_db.InsertMessage(content, m_currentUser, receiverName);
+
+	//::Use directly function from API (OS)
+	SendViaTCP("127.0.0.1", sendingMessage);
+
+	SetDlgItemText(IDC_EDIT_MESSAGE, _T(""));
+
+	LoadChatToUI(receiverName);
+
+}
+
+
+void CMFCApplication1Dlg::OnLbnSelchangeListFriend()
+{
+	CListBox* listFriend = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
+	int sel = listFriend->GetCurSel();
+
+	if (sel != LB_ERR) // LB_ERR = no selected
+	{
+		// Choose 1 -> enable
+		GetDlgItem(IDC_EDIT_MESSAGE)->EnableWindow(TRUE);
+		GetDlgItem(IDC_BUTTON1)->EnableWindow(TRUE);
+
+		CString friendName;
+		listFriend->GetText(sel, friendName);
+
+		//clear before to avoid mistake
+		SetDlgItemText(IDC_EDIT_MESSAGE_ME, _T(""));
+		SetDlgItemText(IDC_EDIT_MESSAGE_OTHER, _T(""));
+		SetDlgItemText(IDC_EDIT_MESSAGE, _T(""));
+
+		if (friendName.Left(3) == _T("-->")) {
+			friendName = friendName.Right(friendName.GetLength() - 3);
+			listFriend->DeleteString(sel);
+			listFriend->InsertString(sel, friendName);
+			listFriend->SetCurSel(sel);
+
+			
+		}
+		LoadChatToUI(friendName);
+		
+	}
+	// focus on last line (new message)
+	CEdit* pEditMe = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_ME);
+	int len = pEditMe->GetWindowTextLength();
+	pEditMe->SetSel(len, len, FALSE);
+}
+
+CString CMFCApplication1Dlg::MultipleString(CString str, int times) {
+	CString rs;
+	for (int i = 0; i < times; ++i) rs += str;
+	return rs;
+}
+
+// Đếm số dòng mà `text` chiếm trong ô edit `editID` (có tính tự xuống dòng)
+int CMFCApplication1Dlg::CountWrapLines(const CString& text)
+{
+	//CEdit* pEdit = (CEdit*)GetDlgItem(editID);
+	//CDC* pDC = pEdit->GetDC();
+	//CFont* pOldFont = pDC->SelectObject(pEdit->GetFont());
+	//
+	//CRect rc;
+	//pEdit->GetRect(&rc);                         // vùng hiển thị chữ thực sự
+	//int width = rc.Width();
+	//if (pEdit->GetStyle() & WS_VSCROLL)
+	//	width -= GetSystemMetrics(SM_CXVSCROLL); // trừ chỗ thanh cuộn
+	//
+	//CRect calc(0, 0, width, 0);
+	//pDC->DrawText(text, &calc,DT_CALCRECT | DT_WORDBREAK | DT_EDITCONTROL | DT_NOPREFIX);
+	//
+	//TEXTMETRIC tm;
+	//pDC->GetTextMetrics(&tm);
+	//
+	//pDC->SelectObject(pOldFont);
+	//pEdit->ReleaseDC(pDC);
+	//
+	//int lines = (tm.tmHeight > 0) ? calc.Height() / tm.tmHeight : 1;
+	//return max(1, lines);
+
+	int lines = (text.GetLength() / 28) + 1; // chia làm tròn lên
+	return max(1, lines);
+}
+
+void CMFCApplication1Dlg::LoadChatToUI(CString friendName)
+{
+	//vector<message> messages = m_db.LoadMessage(m_currentUser, friendName);
+	//CString myContent, friendContent;
+	//const CString NL = _T("\r\n");
+	//
+	//for (size_t i = 0; i < messages.size(); ++i)
+	//{
+	//	bool isMe = (messages[i].sender == m_currentUser);
+	//
+	//	// đo ở đúng ô sẽ hiển thị tin nhắn này
+	//	int L = CountWrapLines(isMe ? IDC_EDIT_MESSAGE_ME : IDC_EDIT_MESSAGE_OTHER,messages[i].content);
+	//
+	//	CString prefix = (i > 0) ? NL : _T("");     // ngắt dòng giữa các tin
+	//	CString blank = MultipleString(NL, L - 1); // L dòng trống cho bên còn lại
+	//
+	//	if (isMe) {
+	//		myContent += prefix + messages[i].content;
+	//		friendContent += prefix + blank;
+	//	}
+	//	else {
+	//		friendContent += prefix + messages[i].content;
+	//		myContent += prefix + blank;
+	//	}
+	//}
+	//
+	//SetDlgItemText(IDC_EDIT_MESSAGE_ME, myContent);
+	//SetDlgItemText(IDC_EDIT_MESSAGE_OTHER, friendContent);
+	//
+	//// cuộn xuống tin mới nhất (hai ô tự đồng bộ nhờ OnVscroll...)
+	//CEdit* pMe = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_ME);
+	//int len = pMe->GetWindowTextLength();
+	//pMe->SetSel(len, len, FALSE);
+	//pMe->SendMessage(EM_SCROLLCARET, 0, 0);
+	//CEdit* pOther = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_OTHER);
+	//len = pOther->GetWindowTextLength();
+	//pOther->SetSel(len, len, FALSE);
+	//pOther->SendMessage(EM_SCROLLCARET, 0, 0);
+
+	vector<message> messages = m_db.LoadMessage(m_currentUser, friendName);
+	CString myContent;
+	CString friendContent;
+
+	for (int i = 0; i < messages.size(); ++i)
+	{
+		// tin nhắn này chiếm bao nhiêu dòng trong ô edit
+		int lines = CountWrapLines(messages[i].content);
+
+		if (messages[i].sender == m_currentUser)
+		{
+			// Leave \r\n on OTHER side: chừa đúng `lines` dòng
+			friendContent += MultipleString(_T("\r\n"), lines);
+
+			myContent += messages[i].content;
+			myContent += _T("\r\n");
+		}
+		else
+		{
+			// Leave \r\n on ME side: chừa đúng `lines` dòng
+			myContent += MultipleString(_T("\r\n"), lines);
+
+			friendContent += messages[i].content;
+			friendContent += _T("\r\n");
+		}
+	}
+	SetDlgItemText(IDC_EDIT_MESSAGE_ME, myContent);
+	SetDlgItemText(IDC_EDIT_MESSAGE_OTHER, friendContent);
+
+	// cuộn xuống tin mới nhất
+	CEdit* pMe = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_ME);
+	int len = pMe->GetWindowTextLength();
+	pMe->SetSel(len, len, FALSE);
+	pMe->SendMessage(EM_SCROLLCARET, 0, 0);
+
+
+}
+
+void CMFCApplication1Dlg::OnEnChangeEditMessageOther()
+{
+
+	
+}
+
+//void CMFCApplication1Dlg::OnEnterMessageOther()
+//{
+//	CEdit* pEdit = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_OTHER);
+//
+//	// Get line which have caret (before go down)
+//	int line = pEdit->LineFromChar(-1); //-1: current caret
+//	int charIndex = pEdit->LineIndex(line);
+//	int lineLen = pEdit->LineLength(charIndex);
+//
+//	if (lineLen <= 0) return; // null -> no save
+//
+//	CString lineText;
+//	int bufSize = lineLen + 1;
+//	TCHAR* buf = lineText.GetBuffer(bufSize);
+//	*((WORD*)buf) = (WORD)bufSize; //CEdit::GetLine need 2 first byte is size
+//	int copied = pEdit->GetLine(line, buf, bufSize);
+//	lineText.ReleaseBuffer(copied);
+//
+//	if (lineText.IsEmpty()) return; // null -> no save
+//
+//	// selected friend is sender
+//	CListBox* pListBox = (CListBox*)GetDlgItem(IDC_LIST_FRIEND);
+//	int nIndex = pListBox->GetCurSel();
+//
+//	CString friendName;
+//	pListBox->GetText(nIndex, friendName);
+//
+//	//////////////////////////////////////////////////////
+//	//m_db.InsertMessage(lineText, friendName, m_currentUser);
+//}
+
+BOOL CMFCApplication1Dlg::PreTranslateMessage(MSG* pMsg)
+{
+	if (pMsg->message == WM_KEYDOWN)
+	{
+		if (pMsg->wParam == VK_RETURN)
+		{
+			if (GetFocus() == GetDlgItem(IDC_EDIT_MESSAGE))
+			{
+				OnBnClickedButton1();
+				return TRUE; // need to avoid add \r\n into end of "content"
+			}
+			else
+			{
+				return TRUE;
+			}
+		}
+	}
+
+	return CDialogEx::PreTranslateMessage(pMsg);
+}
+
+void CMFCApplication1Dlg::OnVscrollMessageOther()
+{
+	if (m_syncScrolling)
+		return;
+
+	m_syncScrolling = true;
+
+	CEdit* pOther = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_OTHER);
+	CEdit* pMe = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_ME);
+
+	int firstLine = pOther->GetFirstVisibleLine();
+
+	pMe->LineScroll(
+		firstLine - pMe->GetFirstVisibleLine()
+	);
+
+	m_syncScrolling = false;
+}
+
+void CMFCApplication1Dlg::OnVscrollMessageMe()
+{
+	if (m_syncScrolling)
+		return;
+
+	m_syncScrolling = true;
+
+	CEdit* pMe = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_ME);
+	CEdit* pOther = (CEdit*)GetDlgItem(IDC_EDIT_MESSAGE_OTHER);
+
+	int firstLine = pMe->GetFirstVisibleLine();
+
+	pOther->LineScroll(
+		firstLine - pOther->GetFirstVisibleLine()
+	);
+
+	m_syncScrolling = false;
+}
+void CMFCApplication1Dlg::OnEnChangeEditNotification()
+{
+	// TODO:  If this is a RICHEDIT control, the control will not
+	// send this notification unless you override the CDialogEx::OnInitDialog()
+	// function and call CRichEditCtrl().SetEventMask()
+	// with the ENM_CHANGE flag ORed into the mask.
+
+	// TODO:  Add your control notification handler code here
 }

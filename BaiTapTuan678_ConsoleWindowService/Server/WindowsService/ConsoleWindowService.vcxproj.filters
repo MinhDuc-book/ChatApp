@@ -24,7 +24,7 @@
     <ClCompile Include="SignIn.h">
       <Filter>Header Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\sqlite-amalgamation-3530400\sqlite3.c">
+    <ClCompile Include="..\..\..\..\..\sqlite-amalgamation-3530400\sqlite3.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="DatabaseManager.cpp">
@@ -47,10 +47,10 @@
     <ClInclude Include="ActionHandler.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\sqlite-amalgamation-3530400\sqlite3.h">
+    <ClInclude Include="..\..\..\..\..\sqlite-amalgamation-3530400\sqlite3.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\sqlite-amalgamation-3530400\sqlite3ext.h">
+    <ClInclude Include="..\..\..\..\..\sqlite-amalgamation-3530400\sqlite3ext.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ConsoleWindowService.h">

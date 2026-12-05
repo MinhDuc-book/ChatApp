@@ -4,15 +4,14 @@
 
 #pragma once
 #include "resource.h"
+#include "DatabaseManager.h"
 #include <vector>
 #include <atomic>
 #include <memory>
 #include <afxsock.h>
 #include <map>
 
-#define WM_TCP_MSG (WM_APP + 1)
-
-
+#define WM_PIPE_MSG (WM_APP + 1)
 
 // CMFCApplication1Dlg dialog
 class CMFCApplication1Dlg : public CDialogEx
@@ -29,6 +28,7 @@ public:
 	enum { IDD = IDD_MFCAPPLICATION1_DIALOG };
 #endif
 private:
+	DatabaseManager m_db;
 	bool m_syncScrolling = false;
 	SOCKET m_receiveSocket = INVALID_SOCKET;
 	SOCKET m_sendSocket = INVALID_SOCKET;
@@ -45,15 +45,10 @@ private:
 	static UINT TCPServerThread(LPVOID pParam);
 	void StartServer();
 	void StopServer();
-	bool SendViaTCP(const CString& payload, CString &response);
-	bool SendViaTCPAsync(const CString& payload);
+	bool SendViaTCP(const char* targetIP, const CString& payload);
 	void HandleIncoming(const CString& message);
-	std::vector<CString> ParseStringReceived(CString mess);
+	vector<CString> ParseStringReceived(CString mess);
 	int CountContinousLineOther(int componentId);
-	void CMFCApplication1Dlg::ParseFriendItem(const CString& itemText, CString& baseName, bool& hasNewMsg, bool& isOnline);
-	CString CMFCApplication1Dlg::FormatFriendItem(const CString& baseName, bool hasNewMsg, bool isOnline);
-
-	void AppendChatMessage(const CString& sender, const CString& content, const CString& timeStr, bool isMe);
 
 protected:
 	virtual void DoDataExchange(CDataExchange* pDX);	// DDX/DDV support
@@ -68,10 +63,6 @@ protected:
 	DECLARE_MESSAGE_MAP()
 public:
 	CString m_currentUser;
-	SOCKET  m_hSocket = INVALID_SOCKET; // Socket kết nối duy nhất tới Server
-	HANDLE  m_hResponseEvent = NULL;    // Event đồng bộ khi gửi request
-	CString m_lastResponse;
-	CRichEditCtrl m_richChat;
 
 	afx_msg void OnEnChangeRichedit21();
 	afx_msg void OnEnChangeEditMessage();
@@ -88,6 +79,4 @@ public:
 	afx_msg LRESULT OnPipeMessage(WPARAM wParam, LPARAM lParam);
 
 	afx_msg void OnEnChangeEditNotification();
-	afx_msg void OnEnChangeRichedit22();
-	afx_msg void OnStnClickedStaticNoti();
 };

@@ -143,7 +143,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\sqlite-amalgamation-3530400\sqlite3.c" />
+    <ClCompile Include="..\..\..\..\..\sqlite-amalgamation-3530400\sqlite3.c" />
     <ClCompile Include="ActionHandler.cpp" />
     <ClCompile Include="ClientManager.cpp" />
     <ClCompile Include="ConsoleWindowService.cpp" />
@@ -156,8 +156,8 @@
     <None Include="Sample.mc" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\..\sqlite-amalgamation-3530400\sqlite3.h" />
-    <ClInclude Include="..\..\..\sqlite-amalgamation-3530400\sqlite3ext.h" />
+    <ClInclude Include="..\..\..\..\..\sqlite-amalgamation-3530400\sqlite3.h" />
+    <ClInclude Include="..\..\..\..\..\sqlite-amalgamation-3530400\sqlite3ext.h" />
     <ClInclude Include="Action.h" />
     <ClInclude Include="ClientManager.h" />
     <ClInclude Include="ConsoleWindowService.h" />
