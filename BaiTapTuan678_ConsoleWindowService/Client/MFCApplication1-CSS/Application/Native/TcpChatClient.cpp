@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "TcpChatClient.h"
+#include "md5.h"
 
 #include <sstream>
 
@@ -162,14 +163,18 @@ bool TcpChatClient::SendOneShotRequest(const std::string& payload, std::string& 
 }
 
 bool TcpChatClient::Login(const std::string& username, const std::string& password, std::string& outResponse) {
-    // Protocol Action 1: 1|username|password
-    const std::string payload = "1|" + username + "|" + password;
+    // Protocol Action 1: 1|username|md5(password)
+    MD5 md5;
+    const std::string passHash = md5(password);
+    const std::string payload = "1|" + username + "|" + passHash;
     return SendOneShotRequest(payload, outResponse);
 }
 
 bool TcpChatClient::Register(const std::string& username, const std::string& password, std::string& outResponse) {
-    // Protocol Action 2: 2|username|password
-    const std::string payload = "2|" + username + "|" + password;
+    // Protocol Action 2: 2|username|md5(password)
+    MD5 md5;
+    const std::string passHash = md5(password);
+    const std::string payload = "2|" + username + "|" + passHash;
     return SendOneShotRequest(payload, outResponse);
 }
 

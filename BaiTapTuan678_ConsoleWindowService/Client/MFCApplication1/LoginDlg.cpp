@@ -2,6 +2,8 @@
 #include "framework.h"
 #include "MFCApplication1.h"
 #include "LoginDlg.h"
+#include "md5.h"
+#include <string>
 #pragma comment(lib, "ws2_32.lib")
 
 class ActionLogin {
@@ -72,11 +74,16 @@ void CLoginDlg::OnBnClickedButtonLogin()
 
 	if (username.IsEmpty() || password.IsEmpty()) {
 		AfxMessageBox(_T("Please input infomation"));
+		return;
 	}
+
+	MD5 md5;
+	CT2A passAnsi(password);
+	CString passHash(md5(std::string(passAnsi)).c_str());
 
 	ActionLogin action;
 	action.username = username;
-	action.password = password;
+	action.password = passHash;
 
 	CString payload;
 	payload.Format(_T("%d|%s|%s"), action.action,

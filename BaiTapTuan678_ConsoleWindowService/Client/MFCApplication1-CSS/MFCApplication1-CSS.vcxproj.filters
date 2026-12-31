@@ -27,6 +27,7 @@
     <ClInclude Include="Application\Native\ChatApp.h"><Filter>Native</Filter></ClInclude>
     <ClInclude Include="Application\Native\framework.h"><Filter>Native</Filter></ClInclude>
     <ClInclude Include="Application\Native\MainDlg.h"><Filter>Native</Filter></ClInclude>
+    <ClInclude Include="Application\Native\md5.h"><Filter>Native</Filter></ClInclude>
     <ClInclude Include="Application\Native\pch.h"><Filter>Native</Filter></ClInclude>
     <ClInclude Include="Application\Native\resource.h"><Filter>Native</Filter></ClInclude>
     <ClInclude Include="Application\Native\targetver.h"><Filter>Native</Filter></ClInclude>
@@ -38,6 +39,7 @@
   <ItemGroup>
     <ClCompile Include="Application\Native\ChatApp.cpp"><Filter>Native</Filter></ClCompile>
     <ClCompile Include="Application\Native\MainDlg.cpp"><Filter>Native</Filter></ClCompile>
+    <ClCompile Include="Application\Native\md5.cpp"><Filter>Native</Filter></ClCompile>
     <ClCompile Include="Application\Native\pch.cpp"><Filter>Native</Filter></ClCompile>
     <ClCompile Include="Application\Native\TcpChatClient.cpp"><Filter>Native</Filter></ClCompile>
     <ClCompile Include="Application\Integration\JsonUtil.cpp"><Filter>Integration</Filter></ClCompile>

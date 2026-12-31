@@ -193,10 +193,8 @@ void DatabaseManager::InsertData(Info info) {
     // CT2A: Convert Tchar To ANSI (char *)
     string sql = "INSERT INTO users (username, password) VALUES (";
     CT2A usr(info.username);
-    CT2A pwd(info.password);
+    CT2A pwdHash(info.password); // Client already hashed password with MD5 before sending
 
-    //hash password
-    string pwdHash = md5(string(pwd));
     sql += "'" + string(usr) + "', ";
     sql += "'" + string(pwdHash) + "'";
     sql += ");";
@@ -228,14 +226,12 @@ bool DatabaseManager::CheckExist(CString username) {
 
 int DatabaseManager::CheckLogin(CString username, CString password) {
     CT2A usr(username);
-    CT2A pass(password);
+    CT2A passHash(password); // Client already hashed password with MD5 before sending
     int usr_id;
-
-    string passHash = md5(string(pass));
 
     string sql = "SELECT id FROM users WHERE ";
     sql += "username = '" + string(usr) + "' ";
-    sql += "AND password = '" + passHash + "';";
+    sql += "AND password = '" + string(passHash) + "';";
 
     // sqlite3_prepare_v2: prepare before perform a command
     /*

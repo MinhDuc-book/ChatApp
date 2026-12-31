@@ -2,6 +2,8 @@
 #include "framework.h"
 #include "MFCApplication1.h"
 #include "SignInDlg.h"
+#include "md5.h"
+#include <string>
 #pragma comment(lib, "ws2_32.lib")
 
 
@@ -107,7 +109,10 @@ void CSigninDlg::OnBnClickedOk()
 		return;
 	}
 	else {
-		CString payload = _T("2|") + username + _T("|") + password;
+		MD5 md5;
+		CT2A passAnsi(password);
+		CString passHash(md5(std::string(passAnsi)).c_str());
+		CString payload = _T("2|") + username + _T("|") + passHash;
 		CString response = _T("");
 
 		if (!SendViaTCP("127.0.0.1", payload, response)) {
